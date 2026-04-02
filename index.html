@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EDO Tracker">
+<meta name="theme-color" content="#0f1a12">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>EDO Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f1a12;
+  --bg2: #162019;
+  --bg3: #1e2d22;
+  --surface: #243029;
+  --surface2: #2c3a30;
+  --border: rgba(144,196,120,0.12);
+  --border2: rgba(144,196,120,0.22);
+  --accent: #7ec85a;
+  --accent2: #a8e08a;
+  --accent3: #4a9630;
+  --text: #e8f0e4;
+  --text2: #9ab890;
+  --text3: #607860;
+  --partner: #378ADD;
+  --partner-bg: rgba(55,138,221,0.12);
+  --metrics: #639922;
+  --metrics-bg: rgba(99,153,34,0.12);
+  --recruit: #BA7517;
+  --recruit-bg: rgba(186,117,23,0.12);
+  --delegate: #7F77DD;
+  --delegate-bg: rgba(127,119,221,0.12);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column}
+
+/* Layout */
+.app-header{
+  padding: calc(var(--safe-top) + 16px) 20px 14px;
+  background:var(--bg);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+.app-title{font-family:'DM Serif Display',serif;font-size:22px;color:var(--accent2);letter-spacing:-0.3px}
+.app-subtitle{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;letter-spacing:.04em}
+.sync-btn{
+  background:var(--surface);border:1px solid var(--border2);border-radius:8px;
+  color:var(--accent);font-size:12px;padding:6px 12px;cursor:pointer;
+  font-family:'DM Mono',monospace;letter-spacing:.04em;transition:all .2s;
+}
+.sync-btn:hover{background:var(--surface2)}
+.sync-btn.syncing{opacity:.6}
+
+.scroll-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 0 20px}
+
+/* Bottom nav */
+.bottom-nav{
+  padding:10px 20px calc(var(--safe-bottom) + 10px);
+  background:var(--bg2);border-top:1px solid var(--border);
+  display:flex;justify-content:space-around;flex-shrink:0;
+}
+.nav-btn{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  background:none;border:none;cursor:pointer;padding:6px 16px;border-radius:10px;
+  color:var(--text3);transition:all .2s;flex:1;
+}
+.nav-btn.active{color:var(--accent)}
+.nav-btn svg{width:22px;height:22px;stroke-width:1.5}
+.nav-btn span{font-size:10px;font-family:'DM Mono',monospace;letter-spacing:.04em}
+
+/* Views */
+.view{display:none;padding:16px 16px 0}
+.view.active{display:block}
+
+/* Date nav */
+.date-nav{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.date-nav-btn{
+  width:36px;height:36px;border-radius:8px;border:1px solid var(--border2);
+  background:var(--surface);color:var(--text2);cursor:pointer;font-size:18px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;
+}
+.date-nav-btn:hover{background:var(--surface2);color:var(--accent)}
+.date-label-wrap{flex:1;text-align:center}
+.date-main{font-family:'DM Serif Display',serif;font-size:18px;color:var(--text)}
+.date-sub{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace}
+
+/* Section */
+.section-head{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);font-family:'DM Mono',monospace;margin:16px 0 8px;padding-left:2px}
+
+/* Task card */
+.task-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.task-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border)}
+.task-row:last-child{border-bottom:none;padding-bottom:0}
+.task-pill{font-size:10px;padding:2px 7px;border-radius:6px;font-family:'DM Mono',monospace;letter-spacing:.03em;flex-shrink:0}
+.pill-partner{background:var(--partner-bg);color:var(--partner)}
+.pill-metrics{background:var(--metrics-bg);color:var(--metrics)}
+.pill-recruit{background:var(--recruit-bg);color:var(--recruit)}
+.pill-delegate{background:var(--delegate-bg);color:var(--delegate)}
+.task-name{flex:1;font-size:13px;color:var(--text2);line-height:1.4}
+.task-counter{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.counter-btn{
+  width:28px;height:28px;border-radius:7px;border:1px solid var(--border2);
+  background:var(--surface2);color:var(--text2);cursor:pointer;font-size:16px;
+  display:flex;align-items:center;justify-content:center;transition:all .1s;
+}
+.counter-btn:active{transform:scale(.92);background:var(--bg3)}
+.counter-val{font-size:15px;font-weight:500;font-family:'DM Mono',monospace;color:var(--accent);min-width:20px;text-align:center}
+
+/* Note */
+.note-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:8px}
+.note-label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:8px}
+textarea{
+  width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.6;
+  padding:10px 12px;resize:none;min-height:80px;outline:none;
+}
+textarea:focus{border-color:var(--border2)}
+
+/* Save btn */
+.save-row{margin:4px 0 16px}
+.save-main{
+  width:100%;padding:13px;border-radius:12px;
+  background:var(--accent3);border:none;color:#fff;
+  font-size:15px;font-weight:500;cursor:pointer;letter-spacing:.02em;
+  transition:all .15s;font-family:'DM Sans',sans-serif;
+}
+.save-main:active{transform:scale(.98);opacity:.85}
+
+/* Metrics grid */
+.metrics-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+.metric-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px}
+.metric-box-label{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:6px;letter-spacing:.04em}
+.metric-box-val{font-size:26px;font-weight:500;color:var(--accent2);font-family:'DM Serif Display',serif}
+.metric-box-sub{font-size:11px;color:var(--text3);margin-top:2px}
+
+/* Heatmap */
+.heatmap-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;overflow:hidden}
+.hm-months{display:flex;font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:4px;gap:0;overflow:hidden}
+.hm-month-lbl{flex:none;font-size:10px}
+.hm-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.hm-grid{display:inline-grid;grid-template-rows:repeat(7,13px);grid-auto-flow:column;gap:3px}
+.hm-cell{width:13px;height:13px;border-radius:2px;cursor:default}
+.hm-legend{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text3);margin-top:10px;font-family:'DM Mono',monospace}
+.hm-sq{width:11px;height:11px;border-radius:2px}
+
+/* Report */
+.report-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.report-field label{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;display:block;margin-bottom:5px;letter-spacing:.04em}
+.report-field input[type=date]{
+  width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:8px;
+  color:var(--text);font-size:13px;padding:8px 10px;outline:none;
+  font-family:'DM Sans',sans-serif;
+  color-scheme:dark;
+}
+.gen-btn{
+  width:100%;padding:11px;border-radius:10px;background:var(--surface2);
+  border:1px solid var(--border2);color:var(--accent);font-size:13px;
+  cursor:pointer;margin-bottom:16px;font-family:'DM Mono',monospace;letter-spacing:.04em;
+  transition:all .15s;
+}
+.gen-btn:hover{background:var(--bg3)}
+.report-section-head{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);font-family:'DM Mono',monospace;margin:14px 0 8px}
+.report-area-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.report-area-row:last-child{border-bottom:none}
+.report-area-name{flex:1;font-size:13px;color:var(--text2)}
+.report-area-val{font-size:15px;font-weight:500;font-family:'DM Mono',monospace;color:var(--accent)}
+.report-task-detail{font-size:11px;color:var(--text3);margin-top:2px}
+.notes-list{display:flex;flex-direction:column;gap:8px}
+.note-entry{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.note-date{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:4px}
+.note-text{font-size:13px;color:var(--text2);line-height:1.5}
+.no-notes{font-size:13px;color:var(--text3);text-align:center;padding:20px 0}
+
+/* Sync view */
+.sync-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px}
+.sync-title{font-size:14px;font-weight:500;color:var(--text);margin-bottom:6px}
+.sync-desc{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:12px}
+.sync-code-wrap{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:10px}
+.sync-code{font-family:'DM Mono',monospace;font-size:12px;color:var(--accent2);word-break:break-all;line-height:1.7}
+.sync-input{
+  width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;
+  color:var(--text);font-family:'DM Mono',monospace;font-size:12px;padding:8px 10px;outline:none;
+  margin-bottom:8px;
+}
+.action-btn{
+  width:100%;padding:10px;border-radius:8px;background:var(--surface2);
+  border:1px solid var(--border2);color:var(--accent);font-size:13px;
+  cursor:pointer;margin-bottom:8px;font-family:'DM Mono',monospace;letter-spacing:.04em;
+  transition:all .15s;
+}
+.action-btn:hover{background:var(--bg3)}
+.action-btn.danger{color:#E24B4A;border-color:rgba(226,75,74,.25)}
+.status-msg{font-size:12px;font-family:'DM Mono',monospace;color:var(--text3);text-align:center;padding:6px 0}
+
+/* Toast */
+.toast{
+  position:fixed;top:calc(var(--safe-top) + 70px);left:50%;transform:translateX(-50%) translateY(-10px);
+  background:var(--accent3);color:#fff;font-size:13px;padding:8px 20px;
+  border-radius:20px;opacity:0;transition:all .25s;pointer-events:none;
+  font-family:'DM Mono',monospace;letter-spacing:.04em;z-index:99;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<div class="app-header">
+  <div>
+    <div class="app-title">EDO Tracker</div>
+    <div class="app-subtitle">Marketplace Chaplains</div>
+  </div>
+  <button class="sync-btn" id="sync-header-btn" onclick="showView('sync')">&#8645; Sync</button>
+</div>
+
+<div class="scroll-area" id="scroll-area">
+  <!-- LOG VIEW -->
+  <div class="view active" id="view-log">
+    <div class="date-nav">
+      <button class="date-nav-btn" onclick="changeDay(-1)">&#8592;</button>
+      <div class="date-label-wrap">
+        <div class="date-main" id="date-main"></div>
+        <div class="date-sub" id="date-sub"></div>
+      </div>
+      <button class="date-nav-btn" onclick="changeDay(1)">&#8594;</button>
+    </div>
+
+    <div class="section-head">Partner touchpoints</div>
+    <div class="task-card" id="tasks-partner"></div>
+
+    <div class="section-head">Impact metrics</div>
+    <div class="task-card" id="tasks-metrics"></div>
+
+    <div class="section-head">Recruiting pipeline</div>
+    <div class="task-card" id="tasks-recruit"></div>
+
+    <div class="section-head">Delegation</div>
+    <div class="task-card" id="tasks-delegate"></div>
+
+    <div class="section-head">Day note</div>
+    <div class="note-card">
+      <div class="note-label">Optional — wins, blockers, context</div>
+      <textarea id="day-note" rows="3" placeholder="What happened today..."></textarea>
+    </div>
+
+    <div class="save-row">
+      <button class="save-main" onclick="saveDay()">Save day</button>
+    </div>
+  </div>
+
+  <!-- HEATMAP VIEW -->
+  <div class="view" id="view-heatmap">
+    <div class="metrics-grid" id="summary-metrics"></div>
+    <div class="section-head">Activity — past 12 months</div>
+    <div class="heatmap-card">
+      <div class="hm-scroll">
+        <div class="hm-months" id="hm-months"></div>
+        <div class="hm-grid" id="hm-grid"></div>
+      </div>
+      <div class="hm-legend">
+        <span>Less</span>
+        <div class="hm-sq" style="background:#243029"></div>
+        <div class="hm-sq" style="background:#3B6D11"></div>
+        <div class="hm-sq" style="background:#639922"></div>
+        <div class="hm-sq" style="background:#97C459"></div>
+        <div class="hm-sq" style="background:#C0DD97"></div>
+        <span>More</span>
+      </div>
+    </div>
+    <div class="section-head">By area (all time)</div>
+    <div class="task-card" id="area-breakdown"></div>
+  </div>
+
+  <!-- REPORT VIEW -->
+  <div class="view" id="view-report">
+    <div class="report-controls">
+      <div class="report-field"><label>From</label><input type="date" id="rep-from"></div>
+      <div class="report-field"><label>To</label><input type="date" id="rep-to"></div>
+    </div>
+    <button class="gen-btn" onclick="generateReport()">Generate report &#8594;</button>
+    <div id="report-out"></div>
+  </div>
+
+  <!-- SYNC VIEW -->
+  <div class="view" id="view-sync">
+    <div class="section-head">Cross-device sync</div>
+    <div class="sync-card">
+      <div class="sync-title">Export your data</div>
+      <div class="sync-desc">Copy this sync code and paste it into any other device running this app. Your full history transfers instantly.</div>
+      <div class="sync-code-wrap"><div class="sync-code" id="export-code">Tap "Generate" to create your sync code</div></div>
+      <button class="action-btn" onclick="generateExport()">Generate sync code</button>
+      <button class="action-btn" onclick="copyExport()">Copy to clipboard</button>
+    </div>
+    <div class="sync-card">
+      <div class="sync-title">Import from another device</div>
+      <div class="sync-desc">Paste a sync code from another device below. This will merge data — no entries will be lost.</div>
+      <textarea class="sync-input" id="import-code" rows="4" placeholder="Paste sync code here..."></textarea>
+      <button class="action-btn" onclick="importData()">Import and merge</button>
+    </div>
+    <div class="sync-card">
+      <div class="sync-title">Data management</div>
+      <button class="action-btn" onclick="exportCSV()">Export as CSV</button>
+      <button class="action-btn danger" onclick="clearAll()">Clear all data</button>
+    </div>
+    <div class="status-msg" id="sync-status"></div>
+  </div>
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-btn active" id="nav-log" onclick="showView('log')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+    <span>Log</span>
+  </button>
+  <button class="nav-btn" id="nav-heatmap" onclick="showView('heatmap')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="4" height="4" rx="1"/><rect x="10" y="3" width="4" height="4" rx="1"/><rect x="17" y="3" width="4" height="4" rx="1"/><rect x="3" y="10" width="4" height="4" rx="1"/><rect x="10" y="10" width="4" height="4" rx="1"/><rect x="17" y="10" width="4" height="4" rx="1"/><rect x="3" y="17" width="4" height="4" rx="1"/><rect x="10" y="17" width="4" height="4" rx="1"/><rect x="17" y="17" width="4" height="4" rx="1"/></svg>
+    <span>Heatmap</span>
+  </button>
+  <button class="nav-btn" id="nav-report" onclick="showView('report')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+    <span>Report</span>
+  </button>
+  <button class="nav-btn" id="nav-sync" onclick="showView('sync')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+    <span>Sync</span>
+  </button>
+</div>
+
+<script>
+const TASKS = [
+  {id:'p1',area:'partner',name:'Log partner interactions in MCHAP'},
+  {id:'p2',area:'partner',name:'Schedule/confirm face-to-face'},
+  {id:'m1',area:'metrics',name:'Note one measurable win or gap'},
+  {id:'m2',area:'metrics',name:'Review four core metrics'},
+  {id:'r1',area:'recruit',name:'Follow up on candidate/referral'},
+  {id:'r2',area:'recruit',name:'60–90 min pipeline block'},
+  {id:'d1',area:'delegate',name:'Hand off task to admin/lead'},
+  {id:'d2',area:'delegate',name:'Sync with admin on priorities'},
+];
+const AREA_LABEL={partner:'Partner',metrics:'Metrics',recruit:'Recruiting',delegate:'Delegation'};
+const AREA_PILL={partner:'pill-partner',metrics:'pill-metrics',recruit:'pill-recruit',delegate:'pill-delegate'};
+const AREA_COLOR={partner:'var(--partner)',metrics:'var(--metrics)',recruit:'var(--recruit)',delegate:'var(--delegate)'};
+const HM_COLORS=['#243029','#3B6D11','#639922','#97C459','#C0DD97'];
+
+let currentDate = new Date(); currentDate.setHours(0,0,0,0);
+let exportPayload = '';
+
+function dateKey(d){return d.toISOString().slice(0,10)}
+function allStorageKeys(){const k=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&key.startsWith('edo_'))k.push(key.replace('edo_',''));}return k;}
+function loadDay(key){try{return JSON.parse(localStorage.getItem('edo_'+key)||'null')||{tasks:{},note:''}}catch(e){return{tasks:{},note:''}}}
+function saveRaw(key,data){try{localStorage.setItem('edo_'+key,JSON.stringify(data))}catch(e){}}
+
+function showToast(msg,duration=2000){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),duration);
+}
+
+function showView(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.getElementById('nav-'+v)?.classList.add('active');
+  document.getElementById('scroll-area').scrollTop=0;
+  if(v==='heatmap')renderHeatmap();
+  if(v==='report')initReport();
+  if(v==='sync')renderSync();
+}
+
+function changeDay(d){currentDate.setDate(currentDate.getDate()+d);renderLog()}
+
+function renderLog(){
+  const key=dateKey(currentDate);
+  const data=loadDay(key);
+  const today=new Date();today.setHours(0,0,0,0);
+  const diff=Math.round((currentDate-today)/(86400000));
+  document.getElementById('date-main').textContent=
+    diff===0?'Today':diff===-1?'Yesterday':diff===1?'Tomorrow':
+    currentDate.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  document.getElementById('date-sub').textContent=
+    currentDate.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+
+  ['partner','metrics','recruit','delegate'].forEach(area=>{
+    const tasks=TASKS.filter(t=>t.area===area);
+    document.getElementById('tasks-'+area).innerHTML=tasks.map(t=>{
+      const val=parseInt(data.tasks[t.id])||0;
+      return `<div class="task-row">
+        <span class="task-pill ${AREA_PILL[t.area]}">${AREA_LABEL[t.area]}</span>
+        <span class="task-name">${t.name}</span>
+        <div class="task-counter">
+          <button class="counter-btn" onclick="adjustCounter('${t.id}','${key}',-1)">−</button>
+          <span class="counter-val" id="cv-${t.id}">${val}</span>
+          <button class="counter-btn" onclick="adjustCounter('${t.id}','${key}',1)">+</button>
+        </div>
+      </div>`;
+    }).join('');
+  });
+  document.getElementById('day-note').value=data.note||'';
+}
+
+function adjustCounter(taskId,key,delta){
+  const data=loadDay(key);
+  const cur=parseInt(data.tasks[taskId])||0;
+  data.tasks[taskId]=Math.max(0,cur+delta);
+  saveRaw(key,data);
+  const el=document.getElementById('cv-'+taskId);
+  if(el)el.textContent=data.tasks[taskId];
+}
+
+function saveDay(){
+  const key=dateKey(currentDate);
+  const data=loadDay(key);
+  TASKS.forEach(t=>{
+    const el=document.getElementById('cv-'+t.id);
+    if(el)data.tasks[t.id]=parseInt(el.textContent)||0;
+  });
+  data.note=document.getElementById('day-note').value;
+  saveRaw(key,data);
+  showToast('Day saved');
+}
+
+function renderHeatmap(){
+  const end=new Date();end.setHours(0,0,0,0);
+  const start=new Date(end);start.setDate(start.getDate()-364);
+  const dow=start.getDay();
+  const cells=[];
+  const months=[];
+  let lastMonth=-1;
+  const d=new Date(start);
+  for(let i=0;i<dow;i++)cells.push(null);
+  while(d<=end){
+    const key=dateKey(d);
+    const data=loadDay(key);
+    const total=Object.values(data.tasks).reduce((a,b)=>a+(parseInt(b)||0),0);
+    cells.push({key,total,date:new Date(d)});
+    const mn=d.getMonth();
+    if(mn!==lastMonth){months.push({label:d.toLocaleString('en-US',{month:'short'}),col:Math.floor(cells.length/7)});lastMonth=mn;}
+    d.setDate(d.getDate()+1);
+  }
+  function col(n){if(n===0)return HM_COLORS[0];if(n<=2)return HM_COLORS[1];if(n<=5)return HM_COLORS[2];if(n<=10)return HM_COLORS[3];return HM_COLORS[4];}
+  document.getElementById('hm-grid').innerHTML=cells.map(c=>c===null?
+    `<div class="hm-cell" style="background:transparent"></div>`:
+    `<div class="hm-cell" style="background:${col(c.total)}" title="${c.key}: ${c.total}"></div>`
+  ).join('');
+
+  const mEl=document.getElementById('hm-months');
+  const totalCols=Math.ceil(cells.length/7);
+  mEl.innerHTML='';
+  months.forEach((m,i)=>{
+    const nextCol=months[i+1]?months[i+1].col:totalCols;
+    const width=(nextCol-m.col)*16;
+    mEl.innerHTML+=`<div class="hm-month-lbl" style="width:${width}px">${m.label}</div>`;
+  });
+
+  const allKeys=allStorageKeys();
+  let grand=0,days=0,streak=0,curStreak=0;
+  const areaTotals={partner:0,metrics:0,recruit:0,delegate:0};
+  allKeys.sort().forEach(k=>{
+    const data=loadDay(k);
+    const tot=Object.values(data.tasks).reduce((a,b)=>a+(parseInt(b)||0),0);
+    if(tot>0){grand+=tot;days++;curStreak++;}else{streak=Math.max(streak,curStreak);curStreak=0;}
+    TASKS.forEach(t=>{areaTotals[t.area]+=(parseInt(data.tasks[t.id])||0);});
+  });
+  streak=Math.max(streak,curStreak);
+  document.getElementById('summary-metrics').innerHTML=`
+    <div class="metric-box"><div class="metric-box-label">Total actions</div><div class="metric-box-val">${grand}</div><div class="metric-box-sub">all time</div></div>
+    <div class="metric-box"><div class="metric-box-label">Days logged</div><div class="metric-box-val">${days}</div><div class="metric-box-sub">with activity</div></div>
+    <div class="metric-box"><div class="metric-box-label">Best streak</div><div class="metric-box-val">${streak}</div><div class="metric-box-sub">consecutive days</div></div>
+    <div class="metric-box"><div class="metric-box-label">Daily avg</div><div class="metric-box-val">${days?Math.round(grand/days):0}</div><div class="metric-box-sub">actions / active day</div></div>
+  `;
+  document.getElementById('area-breakdown').innerHTML=
+    ['partner','metrics','recruit','delegate'].map(area=>{
+      const tot=areaTotals[area];
+      const pct=grand?Math.round(tot/grand*100):0;
+      return `<div class="report-area-row">
+        <span class="task-pill ${AREA_PILL[area]}">${AREA_LABEL[area]}</span>
+        <span class="report-area-name" style="color:var(--text2)">${tot} actions</span>
+        <span class="report-area-val">${pct}%</span>
+      </div>`;
+    }).join('');
+}
+
+function initReport(){
+  const to=new Date();to.setHours(0,0,0,0);
+  const from=new Date(to);from.setDate(from.getDate()-29);
+  document.getElementById('rep-from').value=dateKey(from);
+  document.getElementById('rep-to').value=dateKey(to);
+  generateReport();
+}
+
+function generateReport(){
+  const from=new Date(document.getElementById('rep-from').value+'T00:00:00');
+  const to=new Date(document.getElementById('rep-to').value+'T00:00:00');
+  if(isNaN(from)||isNaN(to)||from>to)return;
+  const totals={};TASKS.forEach(t=>totals[t.id]=0);
+  let daysLogged=0;const notes=[];
+  const d=new Date(from);
+  while(d<=to){
+    const key=dateKey(d);const data=loadDay(key);
+    let any=false;
+    TASKS.forEach(t=>{const v=parseInt(data.tasks[t.id])||0;totals[t.id]+=v;if(v>0)any=true;});
+    if(any)daysLogged++;
+    if(data.note&&data.note.trim())notes.push({date:d.toLocaleDateString('en-US',{month:'short',day:'numeric'}),note:data.note.trim()});
+    d.setDate(d.getDate()+1);
+  }
+  const days=Math.round((to-from)/86400000)+1;
+  const grand=Object.values(totals).reduce((a,b)=>a+b,0);
+  const areaRows=['partner','metrics','recruit','delegate'].map(area=>{
+    const tasks=TASKS.filter(t=>t.area===area);
+    const tot=tasks.reduce((a,t)=>a+totals[t.id],0);
+    const detail=tasks.map(t=>t.name+' ('+totals[t.id]+')').join(' · ');
+    return `<div class="report-area-row">
+      <div style="flex:1"><span class="task-pill ${AREA_PILL[area]}" style="margin-bottom:4px;display:inline-block">${AREA_LABEL[area]}</span><div class="report-task-detail">${detail}</div></div>
+      <span class="report-area-val">${tot}</span>
+    </div>`;
+  }).join('');
+  const noteRows=notes.length?notes.map(n=>`<div class="note-entry"><div class="note-date">${n.date}</div><div class="note-text">${n.note}</div></div>`).join(''):`<div class="no-notes">No notes in this range</div>`;
+  document.getElementById('report-out').innerHTML=`
+    <div class="metrics-grid">
+      <div class="metric-box"><div class="metric-box-label">Total actions</div><div class="metric-box-val">${grand}</div></div>
+      <div class="metric-box"><div class="metric-box-label">Days logged</div><div class="metric-box-val">${daysLogged}<span style="font-size:13px;color:var(--text3)"> / ${days}</span></div></div>
+    </div>
+    <div class="report-section-head">Actions by area</div>
+    <div class="task-card">${areaRows}</div>
+    <div class="report-section-head">Notes</div>
+    <div class="notes-list">${noteRows}</div>
+  `;
+}
+
+function renderSync(){document.getElementById('sync-status').textContent=''}
+
+function generateExport(){
+  const keys=allStorageKeys();
+  const payload={v:1,exported:new Date().toISOString(),data:{}};
+  keys.forEach(k=>{payload.data[k]=loadDay(k);});
+  exportPayload=btoa(JSON.stringify(payload));
+  document.getElementById('export-code').textContent=exportPayload;
+  showToast('Sync code ready');
+}
+
+function copyExport(){
+  if(!exportPayload){showToast('Generate code first');return;}
+  navigator.clipboard.writeText(exportPayload).then(()=>showToast('Copied to clipboard')).catch(()=>{
+    document.getElementById('sync-status').textContent='Copy manually from the box above';
+  });
+}
+
+function importData(){
+  const raw=document.getElementById('import-code').value.trim();
+  if(!raw){showToast('Paste a sync code first');return;}
+  try{
+    const payload=JSON.parse(atob(raw));
+    if(!payload.data)throw new Error('Invalid');
+    let count=0;
+    Object.entries(payload.data).forEach(([k,incoming])=>{
+      const existing=loadDay(k);
+      const merged={tasks:{},note:incoming.note||existing.note||''};
+      TASKS.forEach(t=>{
+        merged.tasks[t.id]=Math.max(parseInt(existing.tasks[t.id])||0,parseInt(incoming.tasks[t.id])||0);
+      });
+      saveRaw(k,merged);count++;
+    });
+    document.getElementById('import-code').value='';
+    showToast(`Merged ${count} days`);
+    document.getElementById('sync-status').textContent=`Import complete — ${count} days merged`;
+  }catch(e){showToast('Invalid sync code');document.getElementById('sync-status').textContent='Error: could not parse sync code';}
+}
+
+function exportCSV(){
+  const keys=allStorageKeys().sort();
+  const headers=['Date',...TASKS.map(t=>t.name),'Note'];
+  const rows=keys.map(k=>{const d=loadDay(k);return[k,...TASKS.map(t=>d.tasks[t.id]||0),'"'+(d.note||'').replace(/"/g,"''")+'"'];});
+  const csv=[headers.join(','),...rows.map(r=>r.join(','))].join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='edo-tracker-export.csv';a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV downloaded');
+}
+
+function clearAll(){
+  if(!confirm('Clear ALL tracker data? This cannot be undone.'))return;
+  allStorageKeys().forEach(k=>localStorage.removeItem('edo_'+k));
+  showToast('Data cleared');
+  renderLog();
+}
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+renderLog();
+initReport();
+</script>
+</body>
+</html>
